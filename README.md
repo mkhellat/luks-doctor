@@ -249,8 +249,13 @@ in this repo:
   should shell out to `cryptsetup` as today or link `libcryptsetup`
   directly; and whether it's worth the loss of "read the whole script in
   one sitting" auditability that POSIX `sh` currently provides for a
-  security-sensitive recovery tool. Not started — needs its own
-  scoping/design discussion before any implementation.
+  security-sensitive recovery tool. Not started — but now scoped:
+  [`docs/c-rust-rewrite-scoping.md`](docs/c-rust-rewrite-scoping.md)
+  works the trade-offs through with the project's own measurements and
+  concludes the search is KDF-bound (so a faster language changes
+  nothing a user notices), recommending that *if* anything is built it
+  be an optional parallel candidate runner — tried in `sh` first — not a
+  full rewrite.
 
 If you build one of these, a PR is welcome — please keep new methods in
 their own clearly-labeled script/doc pair rather than folding them into
