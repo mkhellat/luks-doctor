@@ -43,13 +43,14 @@ From the project's own experiments
 | Search | Candidates (typical) | Wall-clock at ~2 s each |
 |---|---:|---:|
 | `recover-passphrase`, edit-distance 1 | ~250–300 | ~8–10 min |
-| `recover-passphrase`, edit-distance 2 | ~2045 (vs 65 at distance 1 for that guess) | ~65–70 min |
+| `recover-passphrase`, edit-distance 2 | 2045+ (measured with `--no-insertion`; 65 at distance 1 for that guess) | ~68 min+ |
 | `recover-dictionary`, per word | ~175 | ~6 min/word |
 
-The distance-2 jump (~30× more candidates for the measured guess) is the
-largest multiplier the current tooling produces, and even it is
-dominated by the KDF: 2045 candidates × 2 s ≈ 68 minutes, of which the
-shell spends well under a second generating the 2045 strings.
+The distance-2 jump (~30× more candidates for the measured guess, and
+more still with insertion enabled) is the largest multiplier the current
+tooling produces, and even it is dominated by the KDF: 2045 candidates ×
+2 s ≈ 68 minutes, of which the shell spends well under a second
+generating the 2045 strings.
 
 **Conclusion for §1:** generation is not the bottleneck at any scale the
 current tooling reaches. A faster language does not make a
