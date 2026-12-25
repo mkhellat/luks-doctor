@@ -15,3 +15,18 @@ scratch/
 
 # Python bytecode (experiments/)
 __pycache__/
+
+# Texinfo build products (doc/) - generated from the .texi sources
+doc/*.info
+doc/*.html
+doc/*.pdf
+doc/*.dvi
+doc/*.aux
+doc/*.cp
+doc/*.fn
+doc/*.ky
+doc/*.log
+doc/*.pg
+doc/*.toc
+doc/*.tp
+doc/*.vr

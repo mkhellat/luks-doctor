@@ -1,0 +1,141 @@
+\input texinfo @c -*-texinfo-*-
+@c SPDX-License-Identifier: GPL-3.0-or-later
+@c Copyright (C) 2026 Mohammadreza Khellat <mkhellat@beavernets.com>
+@c %**start of header
+@setfilename luks-doctor.info
+@documentencoding UTF-8
+@settitle luks-doctor manual
+@c %**end of header
+
+@copying
+This is the luks-doctor manual: documentation of LUKS2 header and
+keyslot internals, and of a pair of narrow, verified passphrase-recovery
+tools.
+
+Copyright @copyright{} 2026 Mohammadreza Khellat.
+
+@quotation
+Permission is granted to copy, distribute and/or modify this document
+under the terms of the GNU General Public License, Version 3 or any
+later version published by the Free Software Foundation.
+@end quotation
+@end copying
+
+@titlepage
+@title luks-doctor
+@subtitle LUKS2 internals and near-miss passphrase recovery
+@author Mohammadreza Khellat
+@page
+@vskip 0pt plus 1filll
+@insertcopying
+@end titlepage
+
+@contents
+
+@ifnottex
+@node Top
+@top luks-doctor
+
+@insertcopying
+
+This manual is being migrated from the project's Markdown documentation
+(the @file{docs/} directory) to Texinfo, chapter by chapter. Chapters
+not yet migrated are present here as short stubs that point at the
+authoritative Markdown source; the Markdown remains the source of truth
+until the migration is complete.
+@end ifnottex
+
+@menu
+* KDF comparison::              Argon2id vs.@: PBKDF2; LUKS1 vs.@: LUKS2.
+* Header anatomy::              The LUKS2 on-disk header and keyslots.
+* Master-key lifecycle::        How the master key is derived and used.
+* AF splitting::                Anti-forensic splitting of the keyslot area.
+* Checking for corruption::     Diagnosing a damaged header or keyslot.
+* Passphrase recovery::         Bounded edit-distance search for a typo.
+* Dictionary recovery::         Wordlist search with transformations.
+* Cold boot and DMA::           Memory-remanence and DMA attack surface.
+* Entropy analysis::            Quantitative noise analysis of segments.
+* C or Rust rewrite scoping::   Why the tooling stays POSIX sh.
+* GPU offload scoping::         Why there is no hashcat/john LUKS2 handoff.
+@end menu
+
+@c =====================================================================
+@c The one fully-migrated chapter.
+@c =====================================================================
+
+@include kdf-comparison.texi
+
+@c =====================================================================
+@c Stub chapters: migration pending. Each is a real node so the menu,
+@c cross-references and navigation are complete and the manual builds
+@c clean; the body points at the authoritative Markdown source.
+@c =====================================================================
+
+@node Header anatomy
+@chapter Header anatomy
+
+@emph{Migration pending.} This chapter has not yet been converted from
+Markdown. See @file{docs/luks2-header-anatomy.md} for the current text:
+the LUKS2 binary header, the JSON metadata area, keyslots, segments and
+digests.
+
+@node Master-key lifecycle
+@chapter Master-key lifecycle
+
+@emph{Migration pending.} See @file{docs/master-key-lifecycle.md}: how
+the master key is derived from a keyslot and used to unlock the volume,
+including the userspace unlock path and the tweak/IV generation.
+
+@node AF splitting
+@chapter AF splitting
+
+@emph{Migration pending.} See @file{docs/af-splitting-explained.md}:
+anti-forensic splitting of the keyslot area, what damage does to the
+key, and a worked example from the specification.
+
+@node Checking for corruption
+@chapter Checking for corruption
+
+@emph{Migration pending.} See @file{docs/checking-for-corruption.md}:
+how to tell a damaged header or keyslot from a merely wrong passphrase.
+
+@node Passphrase recovery
+@chapter Passphrase recovery
+
+@emph{Migration pending.} See @file{docs/passphrase-recovery.md}: the
+bounded edit-distance search @command{recover-passphrase} performs, how
+each guess is tested, and its limits.
+
+@node Dictionary recovery
+@chapter Dictionary recovery
+
+@emph{Migration pending.} See @file{docs/dictionary-recovery.md}: the
+wordlist search @command{recover-dictionary} performs with
+case/leetspeak/append/separator transformations.
+
+@node Cold boot and DMA
+@chapter Cold boot and DMA
+
+@emph{Migration pending.} See @file{docs/cold-boot-and-dma-attacks.md}:
+the memory-remanence and DMA attack surface for an unlocked volume.
+
+@node Entropy analysis
+@chapter Entropy analysis
+
+@emph{Migration pending.} See @file{docs/entropy-analysis.md}:
+quantitative noise analysis of encrypted segments.
+
+@node C or Rust rewrite scoping
+@chapter C or Rust rewrite scoping
+
+@emph{Migration pending.} See @file{docs/c-rust-rewrite-scoping.md}: why
+the recovery tooling stays POSIX @command{sh} rather than being rewritten
+in a compiled language.
+
+@node GPU offload scoping
+@chapter GPU offload scoping
+
+@emph{Migration pending.} See @file{docs/gpu-offload-scoping.md}: why
+there is no hashcat/John the Ripper handoff for a default LUKS2 volume.
+
+@bye
