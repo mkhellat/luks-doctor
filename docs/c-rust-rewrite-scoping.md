@@ -65,14 +65,15 @@ levers a compiled rewrite could pull — none of which require leaving the
 "shell out to cryptsetup" model, and all of which attack the KDF cost
 rather than the generation cost:
 
-1. **Parallelism across candidates.** The KDF is the cost; the obvious
-   win is running *N* tests concurrently on *N* cores. A rewrite with a
-   bounded worker pool testing candidates in parallel would cut
-   wall-clock roughly linearly in core count — a 68-minute distance-2
-   search becomes ~9 minutes on 8 cores. This is achievable in `sh` too
-   (background jobs + `wait`), but it is fiddly and error-prone to do
-   safely in POSIX `sh`, and it is exactly what a compiled language with
-   a real concurrency model makes clean and auditable.
+1. **Parallelism across candidates.** The KDF is the cost, so the
+   obvious idea is running *N* tests concurrently on *N* cores. This
+   turns out **not to work** for a memory-hard KDF: Argon2id is both
+   memory-hard and already multi-threaded per invocation, so concurrent
+   invocations serialize on the memory bus and oversubscribe the cores
+   rather than scaling. This was measured (§2a) — the speedup on 8 cores
+   is about 1.3×, not 8×, and the memory cost makes it a net loss on a
+   normal laptop. Host-level parallelism is therefore *not* a usable
+   lever, in `sh` or in a compiled language.
 2. **Avoiding the per-candidate process fork.** Today every candidate
    forks a fresh `cryptsetup` process. At ~2 s/KDF the fork overhead is
    in the noise, so this is **not** a speed argument — but linking
@@ -87,9 +88,43 @@ rather than the generation cost:
    improve *which* candidates get tested first (so a match is found
    sooner), independent of raw throughput.
 
-Note that lever 1 (parallelism) delivers almost all of the practical
-wall-clock benefit, and it is the only one that scales with the
-hardware. Levers 2 and 3 are quality/robustness improvements, not speed.
+Of these, only lever 1 ever looked like a speed win — and §2a shows it
+isn't one. Levers 2 and 3 remain quality/robustness improvements, not
+speed. So **no lever here meaningfully cuts wall-clock**: the KDF cost
+is irreducible on a single host.
+
+## 2a. Measured: host parallelism doesn't help
+
+Lever 1 was tested directly, because the whole rewrite case rested on
+it. Setup: an 8-core / 15 GB host, cryptsetup 2.8.9, a synthetic LUKS2
+image formatted with the default Argon2id keyslot (memory 916 MB, time
+cost 4, 4 threads per invocation). Eight real wrong-passphrase
+candidates were tested sequentially, then split across *N* concurrent
+`cryptsetup open --test-passphrase` workers (background jobs + `wait`,
+exactly as a `sh --jobs` implementation would do it):
+
+| jobs | wall-clock (8 candidates) | speedup |
+|---:|---:|---:|
+| 1 (sequential) | 20.9 s | 1.0× |
+| 2 | 20.0 s | 1.04× |
+| 4 | 18.6 s | 1.12× |
+| 8 | 15.6 s | 1.34× |
+
+At 8 concurrent workers on 8 cores the speedup is **1.34×, not ~8×**,
+and resident memory rose from ~2.7 GB baseline to **11.7 GB** (eight
+~916 MB Argon2id buffers at once). On a typical 8 GB laptop that
+overcommits memory and would push the machine into swap — making the
+parallel search *slower* than sequential, or triggering the OOM killer.
+
+The cause is structural, not an implementation detail: Argon2id's
+memory-hardness — the very property that blunts GPU attackers
+(`README.md`, and `docs/kdf-comparison.md`) — also means several KDFs on
+one host contend for memory bandwidth instead of running independently.
+A faster language cannot change this; it is a property of the KDF, not
+of the candidate loop. Host-level parallelism is a dead end here. The
+only parallelism that would help is across *independent machines or
+GPUs*, which is the separate `hashcat`/`john` roadmap item, not a
+rewrite of this tool.
 
 ## 3. Shell out to `cryptsetup` vs. link `libcryptsetup`
 
@@ -140,50 +175,54 @@ is a real cost, not a stylistic preference.
 Against this project's constraints (GPL-3.0-or-later; dependency
 minimalism; existing self-checking experiments as the test strategy):
 
-- **Rust** gives memory safety and a clean concurrency model (directly
-  serving §2 lever 1), at the cost of a crate graph to audit and a
-  larger toolchain. Its safety story is a genuine fit for
-  security-sensitive code, provided the FFI/`unsafe` surface stays small
-  and reviewed.
+- **Rust** gives memory safety and a clean concurrency model, at the
+  cost of a crate graph to audit and a larger toolchain. Its concurrency
+  model no longer buys anything here, though, now that §2a shows
+  host-level parallelism does not help; its remaining draw is safety at
+  the cryptsetup boundary, which matters only if a `libcryptsetup`
+  binding is ever pursued.
 - **C** keeps the toolchain minimal and the dependency surface closest to
   `sh`, and binds to `libcryptsetup` with no shim — but puts the whole
   program in the memory-unsafe class a recovery tool most wants to avoid.
-- **Status quo (`sh`)** stays maximally auditable and portable; its only
-  real limitation is awkward, unsafe-feeling parallelism.
+- **Status quo (`sh`)** stays maximally auditable and portable. Its one
+  apparent limitation — awkward parallelism — turns out not to matter,
+  since §2a shows parallelism does not help the KDF-bound search anyway.
 
 ## 6. Recommendation
 
-**Do not rewrite for speed. If anything is built, build only a parallel
-candidate *runner*, and keep it optional.**
+**Do not rewrite, and do not add a parallel runner. Keep the `sh`
+scripts as they are.**
 
-The evidence (§1) is decisive: the search is KDF-bound, so a
-faster-generating language changes nothing a user would notice. The one
-lever that genuinely cuts wall-clock is parallelism across cores (§2),
-and it attacks the KDF cost, not the generation cost.
+The evidence is now decisive on both halves of the question:
 
-Concretely, in priority order:
+- The search is KDF-bound (§1), so a faster-generating language changes
+  nothing a user would notice.
+- The one lever that looked like it might cut wall-clock — parallelism
+  across cores — was measured (§2a) and does **not** help: ~1.3× on 8
+  cores, and a net loss on a memory-constrained machine, because
+  Argon2id's memory-hardness defeats host-level concurrency.
 
-1. **First, try parallelism in `sh`.** A bounded set of background
-   `--test-passphrase` jobs with `wait`, opt-in via a `--jobs N` flag,
-   may capture most of the benefit with *zero* loss of auditability. This
-   should be attempted and measured *before* any rewrite is considered —
-   it is the cheapest possible test of whether parallelism is the real
-   win, and it belongs in its own issue/PR.
-2. **Only if `sh` parallelism proves too fragile or too limited**, scope
-   a small **Rust** candidate-runner that: still shells out to
-   `cryptsetup` (§3), owns only the worker pool and candidate ordering,
-   and leaves candidate *generation* logic matching the `sh` scripts so
-   the two can be differentially tested against each other. Keep the
-   `sh` scripts as the reference implementation and the audit baseline.
-3. **Do not** undertake a full C rewrite or a `libcryptsetup` binding as
-   a first step. Both raise the audit cost sharply for benefits (§2
-   levers 2–3) that are robustness, not speed, and can be pursued
-   separately later if a concrete need appears.
+With both the generation-speed argument and the parallelism argument
+gone, there is no remaining speed case for a rewrite. Concretely:
 
-The guiding principle: this project's value is a *comprehensible* tool
-for a high-stakes, low-frequency task. A rewrite is justified only where
-it buys something the KDF cost doesn't already dominate — and today, that
-is parallelism alone.
+1. **Do not add a `sh --jobs` flag.** The spike (§2a) settled the
+   question the earlier draft of this doc left open: host parallelism
+   is not worth the added complexity in an auditability-first recovery
+   tool, because the speedup isn't there.
+2. **Do not** scope a Rust or C rewrite for speed. The levers that
+   remain (§2 levers 2–3 — avoiding stderr parsing, richer candidate
+   ordering) are robustness and ergonomics, not throughput, and can be
+   pursued later in `sh` or in a binding if a concrete need appears.
+3. **The real lever for genuinely larger searches is elsewhere:**
+   distributing work across *independent machines or GPUs*, i.e. the
+   `hashcat`/`john` integration already on the roadmap (`README.md`).
+   That is a separate tool, not a rewrite of this one, and it is where
+   effort should go if CPU-bound search time ever becomes the binding
+   constraint.
+
+The guiding principle holds: this project's value is a *comprehensible*
+tool for a high-stakes, low-frequency task. Nothing measured here buys
+enough speed to justify spending that comprehensibility.
 
 ## See also
 

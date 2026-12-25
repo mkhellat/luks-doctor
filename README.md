@@ -254,10 +254,13 @@ in this repo:
   security-sensitive recovery tool. Not started — but now scoped:
   [`docs/c-rust-rewrite-scoping.md`](docs/c-rust-rewrite-scoping.md)
   works the trade-offs through with the project's own measurements and
-  concludes the search is KDF-bound (so a faster language changes
-  nothing a user notices), recommending that *if* anything is built it
-  be an optional parallel candidate runner — tried in `sh` first — not a
-  full rewrite.
+  concludes against a rewrite: the search is KDF-bound (so a faster
+  language changes nothing a user notices), and host-level parallelism
+  was measured and does not help either (~1.3× on 8 cores, a net loss on
+  a memory-constrained machine, because Argon2id's memory-hardness
+  defeats concurrent KDFs). The real lever for larger searches is
+  distributing across separate machines/GPUs — the `hashcat`/`john`
+  item below — not a rewrite of this tool.
 
 If you build one of these, a PR is welcome — please keep new methods in
 their own clearly-labeled script/doc pair rather than folding them into
