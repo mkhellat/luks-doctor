@@ -218,7 +218,9 @@ transformations, the limits, and real example output.
 ## Roadmap
 
 The documentation aims to be genuinely comprehensive about LUKS2
-internals; the tooling today covers exactly one recovery technique. The
+internals; the tooling today spans two recovery scripts
+(`recover-passphrase`'s bounded edit-distance search and
+`recover-dictionary`'s wordlist search) covering several techniques. The
 following are plausible, not-yet-built extensions — ideas and
 contributions welcome, but none of these are half-implemented anywhere
 in this repo:
