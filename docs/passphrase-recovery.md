@@ -1,8 +1,9 @@
 # Passphrase Recovery: Bounded Edit-Distance Search
 
-This document explains the one recovery technique this project
-implements, `scripts/recover-passphrase`, what it searches, and its
-limits. Read [`checking-for-corruption.md`](checking-for-corruption.md)
+This document explains one of the project's two recovery scripts,
+`scripts/recover-passphrase` (the other is
+[`recover-dictionary`](dictionary-recovery.md)) — what it searches, and
+its limits. Read [`checking-for-corruption.md`](checking-for-corruption.md)
 first and check that the header and keyslots look intact: this tool is
 for the case where the disk is fine and the passphrase is the problem.
 What the script recovers and what it misses is recorded by
