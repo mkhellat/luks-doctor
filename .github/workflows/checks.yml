@@ -53,6 +53,19 @@ jobs:
       - name: dictionary-recovery
         run: sh experiments/dictionary-recovery/run
 
+  docs-manual:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install texinfo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texinfo
+      - name: Build the Info manual
+        run: make -C doc info
+      - name: Strict parse (warnings are errors)
+        run: make -C doc check
+
   license-headers:
     runs-on: ubuntu-24.04
     steps:

@@ -245,7 +245,13 @@ in this repo:
   tooling — fitting for a project already following GNU-style commit
   conventions. This is a documentation-format migration, not a content
   rewrite: the existing depth/citations would carry over, restructured
-  for `@node`/`@menu` navigation.
+  for `@node`/`@menu` navigation. **Piloted:** `doc/` holds the manual
+  skeleton (`doc/luks-doctor.texi`) with one chapter fully migrated
+  (`doc/kdf-comparison.texi`, from `docs/kdf-comparison.md`) and the
+  other ten stubbed as nodes; `make -C doc` builds `luks-doctor.info`
+  (CI builds and strict-parses it). The remaining chapters are not yet
+  converted, and the Markdown under `docs/` stays authoritative until
+  they are.
 - **Scope a C or Rust rewrite of the tooling.** `scripts/recover-passphrase`
   and `scripts/inspect-keyslot` are POSIX `sh` today, which keeps them
   auditable and dependency-free but means candidate generation is
