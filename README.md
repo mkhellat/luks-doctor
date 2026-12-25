@@ -230,7 +230,15 @@ in this repo:
   spaces than a CPU-bound `--test-passphrase` loop can cover in
   reasonable time — with clear documentation on the tradeoffs (hardware
   cost, time, and the fact that Argon2id's memory-hardness advantage
-  narrows but doesn't vanish against GPU attackers).
+  narrows but doesn't vanish against GPU attackers). Now scoped:
+  [`docs/gpu-offload-scoping.md`](docs/gpu-offload-scoping.md) checks
+  this against hashcat's actual modes and concludes **against** a handoff
+  for default LUKS2 today — `hashcat -m 14600` is LUKS1 only, `-m 34000`
+  is generic Argon2 that cannot do the LUKS2 AF-merge/digest
+  verification, and no shipped mode is confirmed to crack a LUKS2 keyslot
+  end-to-end. GPU offload stays unbuilt until a LUKS2-aware cracker
+  module exists; for near-miss recovery (what this tool is for) it would
+  be overhead anyway.
 - **Migrate documentation to Texinfo.** The current Markdown docs would
   become an Info manual (`info luks-doctor`), giving cross-referenced,
   indexed, offline-browsable documentation in the style of other GNU
